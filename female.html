@@ -1,0 +1,120 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Female Kente</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Poppins}
+body{margin:0;background:linear-gradient(135deg,#000,#7a0000,#cfa300);color:white;padding-bottom:150px}
+header{text-align:center;padding:20px}
+a{color:#ffd700;text-decoration:none}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;padding:15px}
+.card{background:white;color:black;border-radius:18px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.card img{width:100%;height:200px;object-fit:cover}
+.card div{padding:10px}
+.card button{width:100%;background:black;color:white;border:none;padding:8px;border-radius:10px;margin-top:6px}
+
+.cart{position:fixed;bottom:10px;right:10px;background:white;color:black;width:320px;padding:15px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>Female Kente</h1>
+  <a href="index.html">← Back Home</a>
+</header>
+
+<div id="list" class="grid"></div>
+
+<div class="cart">
+  <h3>🛒 Cart</h3>
+  <div id="cartItems"></div>
+  <p>Total: GHS <span id="total">0</span></p>
+  <button onclick="checkout()">Order via WhatsApp</button>
+</div>
+
+<script>
+
+// LOCAL PRODUCTS MODE
+const CATEGORY = "female"; // CHANGE FOR male/unisex
+const SALESMAN_PHONE = "2330260920305"; // CHANGE TO YOUR PHONE NUMBER
+let cart = [];
+
+// Edit this array to update your products
+const localProducts = [
+  { id: 'f1', name: 'Pink Kente Dress', price: 220, img: 'images/photo_6_2026-02-03_17-33-54.jpg', category: 'female', created: Date.now() },
+  { id: 'f2', name: 'White Female Skirt', price: 180, img: 'images/photo_9_2026-02-03_17-33-54.jpg', category: 'female', created: Date.now()-1000 },
+  { id: 'f3', name: 'Gold Green female kente', price: 200, img: 'images/photo_7_2026-02-03_17-33-54.jpg', category: 'female', created: Date.now()-2000 },
+  { id: 'f4', name: 'Gold Blue Female Kente ', price: 180, img: 'images/photo_8_2026-02-03_17-33-54.jpg', category: 'female', created: Date.now()-3000 },
+  { id: 'f6', name: ' Dark Yellow Kente ', price: 180, img: 'images/photo_1_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-5000 },
+  { id: 'f7', name: 'Purple Yellow Kente', price: 180, img: 'images/photo_2_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-6000 },
+  { id: 'f8', name: 'Blue Female Kente ', price: 180, img: 'images/photo_3_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-7000 },
+  { id: 'f9', name: 'Green Female Kente ', price: 180, img: 'images/photo_4_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-8000 },
+  { id: 'f10', name: 'Blue ,Red Kente ', price: 180, img: 'images/photo_8_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-9000 },
+  { id: 'f11', name: 'Gold Female Kente', price: 180, img: 'images/photo_6_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-10000 },
+  { id: 'f12', name: 'Dark purple Female Kente ', price: 180, img: 'images/photo_7_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-11000 },
+  { id: 'f13', name: 'While,Gold,Pink Female Kente', price: 180, img: 'images/photo_9_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-12000 },
+  { id: 'f15', name: 'Orange Female Kente ', price: 180, img: 'images/photo_11_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-14000 },
+  { id: 'f16', name: 'Blue Orange Female Kente ', price: 180, img: 'images/photo_13_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-15000 },
+  { id: 'f17', name: 'Blue, Gold Female Kente ', price: 180, img: 'images/photo_10_2026-02-07_10-04-23.jpg', category: 'female', created: Date.now()-16000 },
+         
+];
+
+function load(){
+  const listEl = document.getElementById('list');
+  listEl.innerHTML = '';
+  localProducts
+    .filter(p => p.category === CATEGORY)
+    .sort((a,b) => b.created - a.created)
+    .forEach(p => {
+      listEl.innerHTML += `
+      <div class="card">
+        <img src="${p.img}" alt="${p.name}">
+        <div>
+          <b>${p.name}</b><br>
+          GHS ${p.price}<br>
+          Qty <input type="number" min="1" value="1" id="q${p.id}" style="width:60px">
+          <button onclick="addToCart('${p.id}','${p.name}',${p.price})">Add to Cart</button>
+        </div>
+      </div>`;
+    });
+}
+
+function addToCart(id,name,price){
+  const qty = Number(document.getElementById('q'+id).value);
+  cart.push({name,price,qty});
+  renderCart();
+}
+
+function renderCart(){
+  cartItems.innerHTML=""; let total=0;
+  cart.forEach(c=>{
+    total += c.price * c.qty;
+    cartItems.innerHTML += `<div>${c.name} x${c.qty}</div>`;
+  });
+  totalSpan.innerText = total;
+}
+
+function checkout(){
+  if(cart.length===0) return alert("Cart is empty");
+  let msg = "Hello, I want to order:%0A%0A";
+  let total = 0;
+  cart.forEach((c,i)=>{
+    msg += `${i+1}. ${c.name} x${c.qty} - GHS ${c.price*c.qty}%0A`;
+    total += c.price * c.qty;
+  });
+  msg += `%0ATotal: GHS ${total}`;
+  window.open(`https://wa.me/${0260920305}?text=${msg}`);
+}
+
+load();
+</script>
+
+</body>
+</html>
